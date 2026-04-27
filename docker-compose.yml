@@ -1,0 +1,42 @@
+version: '3.8'
+
+# sqlite is a file — no separate DB container needed
+# that's the whole point of this stack: zero infrastructure cost
+
+services:
+  teampulse:
+    build:
+      context: .
+      target: production
+    container_name: teampulse
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN}
+      - SLACK_SIGNING_SECRET=${SLACK_SIGNING_SECRET}
+      - SLACK_APP_TOKEN=${SLACK_APP_TOKEN}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=${GROQ_MODEL:-llama3-8b-8192}
+      - DB_PATH=/app/data/teampulse.db
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-changeme123}
+      - RATE_LIMIT_MAX=${RATE_LIMIT_MAX:-10}
+      - RATE_LIMIT_WINDOW_MS=${RATE_LIMIT_WINDOW_MS:-60000}
+    volumes:
+      # persist the SQLite database file across restarts
+      - teampulse_data:/app/data
+      - teampulse_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  teampulse_data:
+    driver: local
+  teampulse_logs:
+    driver: local
